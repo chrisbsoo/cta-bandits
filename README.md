@@ -130,6 +130,21 @@ src/core_periphery/
         png/                    rho-gradient grid plots
         pooled/                  pooled_gradient.py outputs
         summary/                 summary_grid.py outputs
+src/cta_data/
+    rewards.py                  bounded reward-rate helpers (views, downloads,
+                                likes, subscribers, conversions, completion,
+                                peak-normalised proxy); stdlib-only
+scripts/
+    fetch_data.py               download/parse raw sources into data/*.sqlite
+    clean_data.py               clean all four sources into data/ready.sqlite
+                                + data/quality_report.md, with validation
+    analyze_kuairand_authors.py author-level KuaiRand dynamics diagnostics
+    svg_panel.py                stdlib SVG plotting helpers
+    model_fit.py                shared weighted model-fit helpers
+data/
+    README.md                   raw schemas, ready dataset schema, reward docs
+    quality_report.md           generated validation report (counts/flags)
+    *.sqlite                    generated, git-ignored (raw + ready)
 docs/
 bandits-env/
 ```
@@ -146,6 +161,48 @@ python3 src/core_periphery/summary_grid.py modal_outputs/npy modal_outputs/summa
 # pool the (alpha,beta) grid down while keeping rho-gradients visible
 python3 src/core_periphery/pooled_gradient.py modal_outputs/npy modal_outputs/pooled --pool 4
 ```
+
+## Application Data and Reward Pipeline
+
+The applications section uses four sources (KuaiRand-Pure Kuaishou short-video
+recommender author/day logs, Netflix Tudum Top 10, Unsplash API, Unsplash Lite).
+Build the raw SQLite databases, then clean them into one unified
+analysis-ready panel:
+
+```bash
+python3 scripts/fetch_data.py all
+python3 scripts/clean_data.py
+python3 scripts/clean_data.py --validate-only
+```
+
+`scripts/clean_data.py` writes `data/ready.sqlite` (~0.5 GB) and
+`data/quality_report.md`. Ready tables are trimmed to analysis-relevant
+columns (identifiers, model inputs, reward variables, minimal quality flags,
+and small covariates); provenance and dropped raw fields remain in the raw
+databases. Core tables include `instances`, `arms`, and a unified `panel` with
+daily/weekly `t`, global time `t_global`, age, cumulative counters, exposure,
+events, recommended bounded reward, and quality flags:
+
+| source | arms | panel rows | expected region | recommended reward |
+|---|---:|---:|---|---|
+| KuaiRand-Pure (Kuaishou author) | 12,999 | 214,581 | attention-dominant | click rate per log impression (`is_click / impressions`) |
+| Netflix (title/season/category) | 2,894 | 7,320 | time-dominant | peak-normalised weekly views proxy |
+| Unsplash API (photo) | 40 | 1,200 | contested | smoothed daily downloads per view |
+| Unsplash Lite (photo) | 23,501 | 1,297,243 | contested | daily search conversions / lifetime view |
+
+KuaiRand is split into `kuairand:standard` (feed attention) and
+`kuairand:random` (randomized exposure intervention) cohorts. Analysis of
+author-level dynamics is in `scripts/analyze_kuairand_authors.py`
+(`figures/kuairand_author_dynamics.*`).
+
+Reward-rate helpers live in `src/cta_data/rewards.py` (stdlib only):
+`compute_reward(views, downloads=..., likes=..., subscribers_gained=...,
+conversions=..., smoothing=..., prior_rate=..., cap=...)` plus
+`download_rate`, `click_rate`, `like_rate`, `subscriber_conversion_rate`,
+`engagement_rate`, `completion_rate`, and `peak_normalized_rate`. See
+`data/README.md` for the full ready schema, cleaning rules, reward semantics
+and caveats (including Netflix's missing release dates, KuaiRand's proxy
+author age-offset, and the Unsplash Lite sparse search-conversion panel).
 
 ## Helpful Prompt for AI
 
