@@ -18,7 +18,7 @@
         
 <rect width="1580" height="800" fill="#f8fafc"/>
 <text x="44" y="38" class="title">Time-dominant (near boundary): photo search conversions (Unsplash Lite, high-conversion cohort)</text>
-<text x="44" y="61" class="subtitle">Unsplash Lite · 11,290 photos with ≥20 search conversions in 2025 · 1.30M photo-day rows · reward = conversions / lifetime views</text>
+<text x="44" y="61" class="subtitle">Unsplash Lite · 11,290 photos with ≥20 search conversions in 2025 · 1.21M eligible photo-day rows · reward = conversions / lifetime views</text>
 <text x="44" y="80" class="subtitle">fitted α=0.1461, β=0.1923 → time-dominant near boundary (β &gt; α, α≈β) · fit gain 20.9% · Near-boundary time-dominant regime: β &gt; α but the gap is small (α≈β); sustained attention and neglect both decay, and neglect falls faster because n is held fixed while t advances.</text>
 <rect x="44" y="104" width="1492" height="505" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
 <text x="60" y="128" class="panel-title">Median sustained attention vs median neglect (12 time-progress bins)</text>

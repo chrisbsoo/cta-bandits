@@ -193,7 +193,7 @@ FIELD_CONFIGS = [
         "slug": "time_dominant_photo_search",
         "title": "Time-dominant (near boundary): photo search conversions (Unsplash Lite, high-conversion cohort)",
         "subtitle": (
-            "Unsplash Lite · 11,290 photos with ≥20 search conversions in 2025 · 1.30M photo-day rows · "
+            "Unsplash Lite · 11,290 photos with ≥20 search conversions in 2025 · 1.21M eligible photo-day rows · "
             "reward = conversions / lifetime views"
         ),
         "panel_note": (
