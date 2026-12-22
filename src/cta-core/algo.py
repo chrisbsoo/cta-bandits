@@ -13,38 +13,67 @@ def argmax(arms):
             idx.append(i)
 
     idx = np.array(idx)
-    return np.random.choice(idx)
+    return int(np.random.choice(idx))
 
 
-def ucb1(env):
-    cum_reg = []
-    running_mu = [0 for _ in range(env.K)]
-    ucb_idx = [100 for _ in range(env.K)]
-    for t in range(env.T):
+def ucb1(env, T=None):
+    if T is None:
+        T = env.T
+
+    cum_rewards = []
+    running_mu = [0.0 for _ in range(env.K)]
+    for _ in range(T):
+        ucb_idx = [0.0 for _ in range(env.K)]
+        round_t = env.t + 1
         for i in range(env.K):
-            if env.n[i] = 0:
-                ucb_idx[i] = 100
+            if env.n[i] == 0:
+                ucb_idx[i] = 100.0
             else:
-                cross_term = np.sqrt(6 * np.log(env.t + 2) / env.n[i])
+                cross_term = np.sqrt(
+                    6 * np.log(round_t + 2) / env.n[i]
+                )
                 ucb_idx[i] = running_mu[i] + env.s * cross_term
-        
+
         choose = argmax(ucb_idx)
         reward = env.reward(choose)
-        norm = (env.t - 1) / env.t
-        running_mu[choose] = (runnin_mu[choose] + reward / (env.t - 1)) * norm
-        cum_reg.append(reward)
+        # env.n[choose] has already been incremented by reward().
+        running_mu[choose] += (
+            reward - running_mu[choose]
+        ) / env.n[choose]
+        cum_rewards.append(reward)
+
+    return cum_rewards
 
 
-def etc(env, m0):
+def etc(env, m0, T=None):
+    if T is None:
+        T = env.T
 
-    perms = {}
-    try:
-        assert K * m0 <= T
-    except AssertionError:
+    K = env.K
+    if K * m0 > T:
         print("require K x m0 <= T")
         return -1
 
-    for i in range(m0):
+    total_reward = [0.0 for _ in range(K)]
+    counts = [0 for _ in range(K)]
 
+    # Algorithm 3: m0 round-robin exploration cycles in fresh random orders.
+    for _ in range(m0):
+        perm = np.random.permutation(K)
+        for arm in perm:
+            arm = int(arm)
+            reward = env.reward(arm)
+            total_reward[arm] += reward
+            counts[arm] += 1
 
+    empirical_means = [
+        total_reward[i] / counts[i] if counts[i] > 0 else float("-inf")
+        for i in range(K)
+    ]
+    chosen = argmax(empirical_means)
 
+    rewards = []
+    for _ in range(K * m0, T):
+        rewards.append(env.reward(chosen))
+
+    return chosen, rewards

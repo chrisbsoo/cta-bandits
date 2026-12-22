@@ -1,4 +1,15 @@
+import math
+
 import numpy as np
+
+
+def _sigmoid(x):
+    """Numerically stable sigmoid: 1 / (1 + exp(-x))."""
+    if x >= 0.0:
+        e = math.exp(-x)
+        return 1.0 / (1.0 + e)
+    e = math.exp(x)
+    return e / (1.0 + e)
 
 
 class env:
@@ -7,10 +18,18 @@ class env:
         self.b = beta
         self.K = K
         self.s = sigma
+
         self.arms = self.randomize_arms()
-        self.means = [1/2 for _ in range(self.K)]
-        self.n = [0 for _ in range(self.K)]
+
+        # t is the number of completed rounds, so the next round is t + 1.
         self.t = 0
+        self.n = [0 for _ in range(self.K)]
+        self.means = [self.calc_rate(i) for i in range(self.K)]
+
+        # Snapshots used by reset(). Copies are essential: otherwise these
+        # alias the mutable lists and are overwritten as the environment runs.
+        self.mean_cache = self.means.copy()
+        self.n_cache = self.n.copy()
 
     def randomize_arms(self):
         arms = []
@@ -24,22 +43,34 @@ class env:
 
         return arms
 
-    def calc_rate(self, arm):
-        exp_term = np.exp(self.t ** self.b - self.n[arm] ** self.a)
+    def calc_rate(self, arm, t=None, n=None):
+        # Rounds are 1-indexed: at the start t completed rounds means the next
+        # round is t + 1. Mean is L + (U - L) * S(n^alpha - t^beta).
+        if t is None:
+            t = self.t + 1
+        if n is None:
+            n = self.n[arm]
+
         low = self.arms[arm][0]
         high = self.arms[arm][1]
-        return low + (high - low) / (1 + exp_term)
+        exponent = (n ** self.a) - (t ** self.b)
+        # exp is only ever evaluated on a non-positive argument, which avoids
+        # overflow warnings for large t.
+        return low + (high - low) * _sigmoid(exponent)
 
     def reward(self, chosen):
         r = self.means[chosen]
 
-        for i in range(len(self.means)):
-            self.means[i] = self.calc_rate(i)
-
         self.t += 1
         self.n[chosen] += 1
+        self.means = [self.calc_rate(i) for i in range(self.K)]
 
         return np.random.normal(r, self.s)
+
+    def reset(self):
+        self.means = self.mean_cache.copy()
+        self.t = 0
+        self.n = self.n_cache.copy()
 
 
 if __name__ == "__main__":
