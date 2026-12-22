@@ -218,3 +218,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 bandits-env/
+
+# Local docs/notes
+docs/
